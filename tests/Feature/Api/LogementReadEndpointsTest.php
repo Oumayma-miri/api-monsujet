@@ -4,9 +4,6 @@ use App\Models\Equipement;
 use App\Models\Logement;
 use App\Models\User;
 use App\Models\Ville;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-
-uses(RefreshDatabase::class);
 
 it('returns paginated logements with loaded public relations', function () {
     $user = User::factory()->create(['name' => 'Amine Proprietaire']);
