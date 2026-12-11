@@ -1,58 +1,133 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# api-logement-etudiant
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Description
 
-## About Laravel
+Cette API permet aux bailleurs de publier des logements destinés aux étudiants.
+Les utilisateurs peuvent consulter les annonces et les filtrer par ville.
+Chaque logement appartient à un propriétaire et à une ville, et peut proposer plusieurs équipements.
+Les lectures sont publiques; les créations, modifications et suppressions sont protégées par jeton.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Les quatre rôles
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Rôle | Modèle | Exemple |
+|---|---|---|
+| Propriétaire | `User` | Un bailleur qui publie ses logements |
+| Ressource principale | `Logement` | Une annonce de logement étudiant |
+| Ressource parente | `Ville` | Tunis, Sfax, Sousse |
+| Étiquette | `Equipement` | Wifi, Parking |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Installation
 
-## Learning Laravel
+À l’invite de création de `database/database.sqlite`, répondre `yes`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Bash
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/Oumayma-miri/api-monsujet.git
+cd api-monsujet
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan test
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### PowerShell
 
-## Contributing
+```powershell
+git clone https://github.com/Oumayma-miri/api-monsujet.git
+cd api-monsujet
+composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan test
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Comptes de test
 
-## Code of Conduct
+- `amine@example.com` / `password`
+- `sara@example.com` / `password`
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Endpoints
 
-## Security Vulnerabilities
+| # | Méthode | URI | Accès | Codes |
+|---:|---|---|---|---|
+| 1 | POST | `/api/login` | Public | 201, 422 |
+| 2 | GET, HEAD | `/api/logements` | Public | 200 |
+| 3 | GET, HEAD | `/api/villes` | Public | 200 |
+| 4 | GET, HEAD | `/api/user` | Jeton Sanctum requis | 200, 401 |
+| 5 | POST | `/api/logout` | Jeton Sanctum requis | 204, 401 |
+| 6 | POST | `/api/logements` | Jeton Sanctum requis | 201, 401, 422 |
+| 7 | PUT, PATCH | `/api/logements/{logement}` | Jeton Sanctum et propriétaire requis | 200, 401, 403, 404, 422 |
+| 8 | DELETE | `/api/logements/{logement}` | Jeton Sanctum et propriétaire requis | 204, 401, 403, 404 |
+| 9 | GET, HEAD | `/api/logements/{logement}` | Public | 200, 404 |
+| 10 | GET, HEAD | `/api/villes/{ville}` | Public | 200, 404 |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Le filtre par ville s’utilise avec `GET /api/logements?ville=sfax`.
 
-## License
+## Authentification par jeton
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`POST /api/login` renvoie un jeton Sanctum dans la propriété `token`.
+Pour les routes protégées, transmettre `Authorization: Bearer <token>`.
+`POST /api/logout` révoque le jeton utilisé pour la requête.
+
+## Codes d'erreur
+
+- **200** — La requête de lecture ou la modification a réussi.
+- **201** — Une ressource a été créée ou un jeton a été émis.
+- **204** — L’opération a réussi sans contenu de réponse.
+- **401** — L’authentification est absente ou le jeton est invalide ou révoqué.
+- **403** — L’utilisateur authentifié n’est pas autorisé à modifier ou supprimer ce logement.
+- **404** — Le logement ou la ville demandé n’existe pas.
+- **422** — Les données sont invalides ou les identifiants de connexion sont incorrects.
+
+## Exemple curl.exe
+
+Remplacer `<token>` par le jeton obtenu avec `POST /api/login`.
+
+```powershell
+$body = @'
+{
+  "ville_id": 1,
+  "titre": "Studio pres de la fac",
+  "description": "Studio calme et lumineux.",
+  "loyer": 400,
+  "surface": 25,
+  "nombre_chambres": 1,
+  "disponible_le": "2027-01-15",
+  "meuble": true,
+  "equipements": [1, 2]
+}
+'@
+
+$body | curl.exe -X POST "http://localhost:8000/api/logements" `
+  -H "Accept: application/json" `
+  -H "Authorization: Bearer <token>" `
+  -H "Content-Type: application/json" `
+  --data-binary "@-"
+```
+
+## Collection Postman
+
+La collection se trouve dans [docs/postman/api-logement-etudiant.postman_collection.json](docs/postman/api-logement-etudiant.postman_collection.json).
+Elle utilise les variables `{{base_url}}` et `{{token}}`.
+La requête « Login » enregistre automatiquement le jeton; l’exécuter en premier.
+
+## Choix d'architecture
+
+## Choix d'architecture
+
+### Pourquoi la ressource principale appartient-elle à l'utilisateur, et que protège la Policy ?
+
+Dans la vraie vie, c'est le bailleur qui publie son logement, donc c'est logique que chaque logement appartienne à l'utilisateur qui l'a créé. Le `user_id` est rempli automatiquement dans `store` avec l'utilisateur connecté, le client ne peut pas le choisir. La Policy vérifie que c'est bien le propriétaire avant une modification ou une suppression. Sans elle, Sara pourrait changer le loyer du logement d'Amine ou supprimer son annonce, et les étudiants verraient des fausses informations. Dans ce cas, l'API renvoie 403.
+
+### À quel besoin réel d'un utilisateur de l'API répond le filtre ?
+
+Un étudiant qui est accepté dans une université à Sfax ne cherche pas un logement à Tunis ou à Sousse. Avec `?ville=sfax`, il voit directement les logements de sa ville, sans charger toute la liste et trier lui-même. C'est aussi pratique pour une application mobile qui veut afficher les logements par ville. J'utilise le slug de la ville parce qu'il est lisible dans l'URL et unique.
+
+### Quelle requête produirait un problème N+1 sans with(), et comment l'avez-vous évité ?
+
+La requête `GET /api/logements` affiche pour chaque logement sa ville, son propriétaire et ses équipements. Sans `with()`, Laravel ferait une requête pour la liste, puis trois requêtes en plus pour chaque logement, donc environ 31 requêtes pour une page de 10. Avec `with(['user', 'ville', 'equipements'])`, il n'y a que 4 requêtes, peu importe le nombre de logements. En plus, j'ai activé `preventLazyLoading` dans `AppServiceProvider`, donc si j'oublie une relation, Laravel affiche une erreur en développement et je le vois tout de suite.
